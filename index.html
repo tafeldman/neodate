@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NeoDate</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg-elevated: #11162a;
+    --card: #161c30;
+    --card-hover: #1c2238;
+    --card-back: #1a2138;
+    --border: #232a44;
+    --border-strong: #2f3858;
+    --text: #e8ecf5;
+    --text-muted: #8a93aa;
+    --text-dim: #5a6480;
+    --accent: #7dd3fc;
+    --accent-dim: #4a7a96;
+
+    --resp: #38bdf8;
+    --cardiac: #f87171;
+    --neuro: #a78bfa;
+    --nutrition: #4ade80;
+    --heme: #fb923c;
+    --endocrine: #fbbf24;
+    --id: #2dd4bf;
+    --discharge: #94a3b8;
+
+    --due: #fbbf24;
+    --active: #7dd3fc;
+    --note: #94a3b8;
+    --done: #4ade80;
+
+    --grade0: #4ade80;
+    --grade1: #fbbf24;
+    --grade2: #fb923c;
+    --grade3: #f87171;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    font-size: 15px; line-height: 1.5;
+    min-height: 100vh; padding: 20px 16px 60px;
+  }
+  .mono { font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  header { margin-bottom: 24px; }
+  .title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 {
+    font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 0;
+    background: linear-gradient(135deg, #e8ecf5 0%, #7dd3fc 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+  .build-tag { color: var(--text-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  .panel {
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; margin-bottom: 16px;
+  }
+  .panel-header {
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer; user-select: none; margin-bottom: 12px;
+  }
+  .panel-title {
+    font-size: 11px; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.08em; font-weight: 600;
+  }
+  .panel-chevron {
+    width: 11px; height: 11px; color: var(--text-dim);
+    transition: transform 0.2s; margin-left: auto;
+  }
+  .panel.collapsed .panel-chevron { transform: rotate(-90deg); }
+  .panel.collapsed .panel-body { display: none; }
+  .panel.collapsed .panel-header { margin-bottom: 0; }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (min-width: 540px) { .input-grid { grid-template-columns: repeat(4, 1fr); } }
+  .input-field { display: flex; flex-direction: column; }
+  .input-label {
+    font-size: 11px; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.06em; margin-bottom: 6px; font-weight: 500;
+  }
+  .input-wrap {
+    display: flex; align-items: center;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+  .input-wrap input {
+    flex: 1; width: 100%; background: transparent; border: none; outline: none;
+    padding: 12px 10px; color: var(--text);
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 17px; font-variant-numeric: tabular-nums;
+    text-align: center; appearance: textfield; -moz-appearance: textfield;
+  }
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .input-wrap .unit {
+    color: var(--text-dim); font-size: 12px; padding-right: 10px;
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  .input-helper {
+    font-size: 10px; color: var(--text-dim);
+    text-align: center; margin-top: 6px;
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+  .ga-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .pma-banner {
+    margin-top: 14px; padding: 16px;
+    background: linear-gradient(135deg, rgba(125, 211, 252, 0.08), rgba(125, 211, 252, 0.02));
+    border: 1px solid rgba(125, 211, 252, 0.2);
+    border-radius: 12px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .pma-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .pma-main-label {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+  }
+  .pma-main-value {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 30px; font-weight: 600; color: var(--accent);
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .pma-meta {
+    display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+    font-size: 11px; color: var(--text-muted);
+  }
+  .pma-meta-row { display: flex; gap: 6px; align-items: baseline; }
+  .pma-meta-label { color: var(--text-dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .pma-meta-val {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    color: var(--text); font-variant-numeric: tabular-nums;
+  }
+
+  .ctx-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+  .ctx-row + .ctx-row { border-top: 1px solid var(--border); }
+  @media (min-width: 600px) {
+    .ctx-row { flex-direction: row; align-items: center; gap: 14px; }
+    .ctx-label { min-width: 110px; }
+  }
+  .ctx-label {
+    font-size: 11px; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.06em; font-weight: 600; flex-shrink: 0;
+  }
+  .ctx-options { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+  .opt-chip {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); padding: 6px 11px;
+    border-radius: 7px; font-size: 12px; cursor: pointer;
+    transition: all 0.15s; user-select: none; white-space: nowrap;
+  }
+  .opt-chip:hover { color: var(--text); border-color: var(--border-strong); }
+  .opt-chip.active {
+    background: rgba(125, 211, 252, 0.12);
+    color: var(--accent);
+    border-color: rgba(125, 211, 252, 0.5);
+  }
+
+  .calc-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px; margin-bottom: 14px;
+  }
+  .calc-tab {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); padding: 6px 12px;
+    border-radius: 7px; font-size: 12px; cursor: pointer;
+    transition: all 0.15s; user-select: none;
+  }
+  .calc-tab.active {
+    background: var(--card); color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .calc-content { display: none; }
+  .calc-content.active { display: block; }
+  .calc-result {
+    margin-top: 16px; padding: 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .calc-result-label {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .calc-result-value {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 24px; font-variant-numeric: tabular-nums; font-weight: 500;
+  }
+  .calc-result-detail { margin-top: 8px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .grade-badge {
+    display: inline-block; padding: 4px 12px;
+    border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+  .grade-0 { background: rgba(74, 222, 128, 0.15); color: var(--grade0); }
+  .grade-1 { background: rgba(251, 191, 36, 0.15); color: var(--grade1); }
+  .grade-2 { background: rgba(251, 146, 60, 0.15); color: var(--grade2); }
+  .grade-3 { background: rgba(248, 113, 113, 0.15); color: var(--grade3); }
+
+  .tx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tx-table th {
+    text-align: left; padding: 8px 10px;
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    font-weight: 600; border-bottom: 1px solid var(--border);
+  }
+  .tx-table td { padding: 10px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .tx-table tr:last-child td { border-bottom: none; }
+  .tx-table tr.highlight td { background: rgba(125, 211, 252, 0.06); color: var(--accent); }
+  .tx-table .threshold {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .filters {
+    display: flex; gap: 8px; margin-bottom: 16px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; padding-bottom: 4px;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text-muted); padding: 8px 14px; border-radius: 999px;
+    font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: all 0.15s; user-select: none;
+  }
+  .chip:hover { color: var(--text); border-color: var(--border-strong); }
+  .chip.active {
+    background: rgba(125, 211, 252, 0.12);
+    border-color: var(--accent); color: var(--accent);
+  }
+  .chip .count {
+    margin-left: 6px; font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; opacity: 0.7;
+  }
+
+  .tools-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px; color: var(--text-muted);
+    font-size: 12px; gap: 8px; flex-wrap: wrap;
+  }
+  .tool-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); padding: 6px 12px; border-radius: 8px;
+    font-size: 12px; cursor: pointer; transition: all 0.15s; margin-left: 4px;
+  }
+  .tool-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+  .summary-line {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--text-dim);
+  }
+  .summary-line .sep { opacity: 0.5; margin: 0 4px; }
+
+  .system { margin-bottom: 14px; }
+  .system-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; padding: 8px 6px;
+    border-radius: 8px; cursor: pointer; user-select: none;
+    transition: background 0.15s;
+  }
+  .system-header:hover { background: rgba(255,255,255,0.02); }
+  .system-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .system-name {
+    font-size: 12px; color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.1em; font-weight: 600;
+  }
+  .system-count {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--text-dim); margin-left: auto;
+  }
+  .chevron {
+    width: 12px; height: 12px; color: var(--text-dim);
+    transition: transform 0.2s ease; flex-shrink: 0;
+  }
+  .system.collapsed .chevron { transform: rotate(-90deg); }
+  .system.collapsed .task-list { display: none; }
+
+  .task {
+    background: var(--card); border: 1px solid var(--border);
+    border-left: 3px solid var(--system-color, var(--border));
+    border-radius: 10px; padding: 14px 14px 14px 12px;
+    margin-bottom: 8px;
+    transition: background 0.15s, opacity 0.2s, transform 0.25s, border-color 0.15s, box-shadow 0.15s;
+    position: relative; overflow: hidden;
+  }
+  .task.is-due {
+    border-color: var(--due);
+    border-left-color: var(--due);
+    box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25);
+  }
+  .task.done { opacity: 0.45; }
+  .task.done.is-due {
+    border-color: var(--border);
+    border-left-color: var(--system-color, var(--border));
+    box-shadow: none;
+  }
+  .task.done .task-title { text-decoration: line-through; }
+  .task.flipped { background: var(--card-back); }
+
+  .task-front {
+    display: flex; gap: 12px;
+    transition: opacity 0.2s;
+  }
+  .task.flipped .task-front { display: none; }
+  .task-front:not(.no-action) { cursor: pointer; }
+
+  .checkbox {
+    width: 20px; height: 20px; border: 1.5px solid var(--border-strong);
+    border-radius: 6px; flex-shrink: 0; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .task.done .checkbox { background: var(--done); border-color: var(--done); }
+  .checkbox svg { opacity: 0; transition: opacity 0.15s; }
+  .task.done .checkbox svg { opacity: 1; }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 8px; margin-bottom: 4px;
+  }
+  .task-title { font-size: 15px; font-weight: 500; color: var(--text); line-height: 1.35; }
+  .task-detail { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+  .protocol-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--accent); margin-top: 8px;
+    cursor: pointer; padding: 4px 0;
+    transition: opacity 0.15s;
+  }
+  .protocol-link:hover { opacity: 0.7; }
+  .protocol-link svg { width: 10px; height: 10px; }
+
+  .status-badge {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; padding: 3px 8px; border-radius: 999px;
+    flex-shrink: 0; white-space: nowrap;
+  }
+  .status-due { background: rgba(251, 191, 36, 0.12); color: var(--due); }
+  .status-active { background: rgba(125, 211, 252, 0.12); color: var(--active); }
+  .status-note { background: rgba(148, 163, 184, 0.12); color: var(--note); }
+
+  .task-back { display: none; }
+  .task.flipped .task-back { display: block; animation: cardFlipIn 0.25s ease-out; }
+  @keyframes cardFlipIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .task-back-header {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 10px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .flip-back-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); padding: 4px 10px;
+    border-radius: 6px; font-size: 11px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+    transition: all 0.15s;
+  }
+  .flip-back-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .flip-back-btn svg { width: 9px; height: 9px; }
+  .protocol-title {
+    font-size: 12px; color: var(--text); font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .protocol-content {
+    font-size: 12.5px; color: var(--text-muted); line-height: 1.55;
+  }
+  .protocol-content strong { color: var(--text); }
+  .protocol-content code, .protocol-content .dose {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    color: var(--text); font-variant-numeric: tabular-nums;
+    background: rgba(255,255,255,0.04); padding: 1px 5px; border-radius: 3px;
+    font-size: 11.5px;
+  }
+  .protocol-content .pma-marker {
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    color: var(--accent); font-variant-numeric: tabular-nums;
+  }
+  .protocol-section { margin-bottom: 14px; }
+  .protocol-section:last-child { margin-bottom: 0; }
+  .protocol-section h4 {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 0 0 6px; font-weight: 600;
+  }
+  .protocol-list { margin: 0; padding-left: 16px; }
+  .protocol-list li { margin-bottom: 4px; }
+
+  .ptable {
+    width: 100%; border-collapse: collapse; font-size: 11.5px;
+    font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+  }
+  .ptable th, .ptable td {
+    padding: 5px 6px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .ptable th {
+    color: var(--text-muted); font-size: 10px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    background: rgba(255,255,255,0.02);
+    font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  .ptable td { color: var(--text-muted); }
+  .ptable tr.row-highlight td {
+    background: rgba(125, 211, 252, 0.1);
+    color: var(--accent);
+  }
+  .ptable tr.row-highlight td:first-child { font-weight: 600; }
+
+  .protocol-note-box {
+    background: rgba(251, 191, 36, 0.06);
+    border: 1px solid rgba(251, 191, 36, 0.2);
+    border-radius: 6px; padding: 8px 10px;
+    font-size: 11.5px; color: var(--text);
+    margin-top: 8px;
+  }
+  .protocol-note-box strong { color: var(--due); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+  .empty-state .empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-state-title { font-size: 15px; color: var(--text-muted); margin-bottom: 6px; }
+
+  footer {
+    margin-top: 32px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    text-align: center; color: var(--text-dim);
+    font-size: 11px; line-height: 1.6;
+  }
+
+  @media print {
+    body { background: white; color: black; padding: 20px; }
+    .panel, .filters, .tools-row, footer { display: none !important; }
+    .system.collapsed .task-list { display: block !important; }
+    .chevron, .protocol-link, .flip-back-btn { display: none; }
+    .task { break-inside: avoid; border: 1px solid #ccc; background: white; color: black; }
+    .task-title, .task-detail { color: black; }
+    .task .task-back { display: block; }
+    .system-name { color: #333; }
+    h1 { -webkit-text-fill-color: black; color: black; }
+    .status-badge { border: 1px solid currentColor; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-row">
+      <h1>NeoDate</h1>
+      <span class="build-tag">v2.2</span>
+    </div>
+    <div class="subtitle">Context-aware NICU daily management — Ochsner Baptist protocols</div>
+  </header>
+
+  <div class="panel" id="panel-inputs">
+    <div class="panel-body">
+      <div class="input-grid">
+        <div class="input-field" style="grid-column: span 2;">
+          <label class="input-label">GA at birth</label>
+          <div class="ga-pair">
+            <div class="input-wrap">
+              <input type="number" id="gaWeeks" min="22" max="42" value="28" inputmode="numeric">
+              <span class="unit">wk</span>
+            </div>
+            <div class="input-wrap">
+              <input type="number" id="gaDays" min="0" max="6" value="0" inputmode="numeric">
+              <span class="unit">d</span>
+            </div>
+          </div>
+        </div>
+        <div class="input-field">
+          <label class="input-label">Week of life</label>
+          <div class="input-wrap">
+            <input type="number" id="wol" min="1" max="52" value="2" inputmode="numeric">
+            <span class="unit">wk</span>
+          </div>
+          <div class="input-helper" id="wolHelper">DOL 8-14</div>
+        </div>
+        <div class="input-field">
+          <label class="input-label">Weight</label>
+          <div class="input-wrap">
+            <input type="number" id="weight" min="300" max="6000" step="10" value="1100" inputmode="numeric">
+            <span class="unit">g</span>
+          </div>
+        </div>
+      </div>
+      <div class="pma-banner">
+        <div class="pma-main">
+          <span class="pma-main-label">Corrected GA (PMA)</span>
+          <span class="pma-main-value" id="pmaDisplay">29 0/7</span>
+        </div>
+        <div class="pma-meta">
+          <div class="pma-meta-row">
+            <span class="pma-meta-label">BW class</span>
+            <span class="pma-meta-val" id="bwClass">VLBW</span>
+          </div>
+          <div class="pma-meta-row">
+            <span class="pma-meta-label">GA class</span>
+            <span class="pma-meta-val" id="gaClass">Very preterm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-context">
+    <div class="panel-header" onclick="togglePanel('panel-context')">
+      <span class="panel-title">Clinical Context</span>
+      <svg class="panel-chevron" viewBox="0 0 12 12" fill="none">
+        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="panel-body">
+      <div class="ctx-row">
+        <div class="ctx-label">Respiratory</div>
+        <div class="ctx-options" data-group="respSupport" data-mode="single-deselect">
+          <div class="opt-chip active" data-value="noninvasive">Noninvasive</div>
+          <div class="opt-chip" data-value="invasive">Invasive</div>
+        </div>
+      </div>
+      <div class="ctx-row">
+        <div class="ctx-label">IV access</div>
+        <div class="ctx-options" data-group="lines" data-mode="multi">
+          <div class="opt-chip active" data-value="picc">PICC</div>
+          <div class="opt-chip" data-value="uvc">UVC</div>
+          <div class="opt-chip" data-value="uac">UAC</div>
+          <div class="opt-chip" data-value="pal">PAL</div>
+        </div>
+      </div>
+      <div class="ctx-row">
+        <div class="ctx-label">Feeding</div>
+        <div class="ctx-options" data-group="feeding" data-mode="single">
+          <div class="opt-chip" data-value="npo">NPO</div>
+          <div class="opt-chip active" data-value="advancing">Advancing</div>
+          <div class="opt-chip" data-value="full_enteral">Full enteral</div>
+        </div>
+      </div>
+      <div class="ctx-row">
+        <div class="ctx-label">TPN</div>
+        <div class="ctx-options" data-mode="toggle">
+          <div class="opt-chip active" data-toggle="tpn">On TPN</div>
+        </div>
+      </div>
+      <div class="ctx-row">
+        <div class="ctx-label">Steroids</div>
+        <div class="ctx-options" data-group="steroidStatus" data-mode="single-deselect">
+          <div class="opt-chip" data-value="active">Active</div>
+          <div class="opt-chip" data-value="history">History</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel collapsed" id="panel-calc">
+    <div class="panel-header" onclick="togglePanel('panel-calc')">
+      <span class="panel-title">Calculators</span>
+      <svg class="panel-chevron" viewBox="0 0 12 12" fill="none">
+        <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="panel-body">
+      <div class="calc-tabs">
+        <div class="calc-tab active" data-calc="bpd-grade">BPD Severity</div>
+        <div class="calc-tab" data-calc="bpd-risk">BPD Risk</div>
+        <div class="calc-tab" data-calc="growth">Growth Velocity</div>
+        <div class="calc-tab" data-calc="trp">TRP</div>
+        <div class="calc-tab" data-calc="tx">Transfusion</div>
+        <div class="calc-tab" data-calc="bili">Bilirubin</div>
+      </div>
+
+      <div class="calc-content active" data-calc="bpd-grade">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          Jensen 2019 BPD severity grading at <span class="pma-marker">36 wks PMA</span>.
+        </div>
+        <div class="ctx-row">
+          <div class="ctx-label">Support</div>
+          <div class="ctx-options" id="bpdSupport" data-mode="single">
+            <div class="opt-chip active" data-value="ra">Room air</div>
+            <div class="opt-chip" data-value="nc-low">NC ≤2 L</div>
+            <div class="opt-chip" data-value="nc-high">NC &gt;2 L</div>
+            <div class="opt-chip" data-value="niv">CPAP/NIPPV</div>
+            <div class="opt-chip" data-value="invasive">Invasive</div>
+          </div>
+        </div>
+        <div class="ctx-row">
+          <div class="ctx-label">FiO₂ &gt; 21%</div>
+          <div class="ctx-options" id="bpdO2" data-mode="single">
+            <div class="opt-chip active" data-value="no">No</div>
+            <div class="opt-chip" data-value="yes">Yes</div>
+          </div>
+        </div>
+        <div class="calc-result" id="bpdGradeResult"></div>
+      </div>
+
+      <div class="calc-content" data-calc="bpd-risk">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          Heuristic risk indicator. For published probability use the NICHD calculator (neonatal.rti.org).
+        </div>
+        <div class="ctx-row">
+          <div class="ctx-label">Sex</div>
+          <div class="ctx-options" id="bpdSex" data-mode="single">
+            <div class="opt-chip active" data-value="male">Male</div>
+            <div class="opt-chip" data-value="female">Female</div>
+          </div>
+        </div>
+        <div class="ctx-row">
+          <div class="ctx-label">Current support</div>
+          <div class="ctx-options" id="bpdRiskSupport" data-mode="single">
+            <div class="opt-chip" data-value="ra">Room air</div>
+            <div class="opt-chip" data-value="nc">Low-flow NC</div>
+            <div class="opt-chip active" data-value="niv">NIV/HFNC</div>
+            <div class="opt-chip" data-value="vent">Vent</div>
+          </div>
+        </div>
+        <div class="calc-result" id="bpdRiskResult"></div>
+      </div>
+
+      <div class="calc-content" data-calc="growth">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          Patel exponential method. Target <span class="pma-marker">15–20 g/kg/d</span>.
+        </div>
+        <div class="input-grid">
+          <div class="input-field"><label class="input-label">Start wt</label><div class="input-wrap"><input type="number" id="gvW1" value="900" inputmode="numeric"><span class="unit">g</span></div></div>
+          <div class="input-field"><label class="input-label">Start day</label><div class="input-wrap"><input type="number" id="gvD1" value="3" inputmode="numeric"><span class="unit">d</span></div></div>
+          <div class="input-field"><label class="input-label">Current wt</label><div class="input-wrap"><input type="number" id="gvW2" value="1100" inputmode="numeric"><span class="unit">g</span></div></div>
+          <div class="input-field"><label class="input-label">Current day</label><div class="input-wrap"><input type="number" id="gvD2" value="10" inputmode="numeric"><span class="unit">d</span></div></div>
+        </div>
+        <div class="calc-result" id="growthResult"></div>
+      </div>
+
+      <div class="calc-content" data-calc="trp">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          Tubular reabsorption of phosphate. <span class="pma-marker">Normal 78–94%, low &lt;78, high &gt;95</span>.
+        </div>
+        <div class="input-grid">
+          <div class="input-field"><label class="input-label">Urine Phos</label><div class="input-wrap"><input type="number" step="0.1" id="trpUP" value="20" inputmode="decimal"><span class="unit">mg/dL</span></div></div>
+          <div class="input-field"><label class="input-label">Urine Cr</label><div class="input-wrap"><input type="number" step="0.01" id="trpUCr" value="15" inputmode="decimal"><span class="unit">mg/dL</span></div></div>
+          <div class="input-field"><label class="input-label">Serum Phos</label><div class="input-wrap"><input type="number" step="0.1" id="trpSP" value="4.5" inputmode="decimal"><span class="unit">mg/dL</span></div></div>
+          <div class="input-field"><label class="input-label">Serum Cr</label><div class="input-wrap"><input type="number" step="0.01" id="trpSCr" value="0.4" inputmode="decimal"><span class="unit">mg/dL</span></div></div>
+        </div>
+        <div class="calc-result" id="trpResult"></div>
+      </div>
+
+      <div class="calc-content" data-calc="tx">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          Hgb (g/dL) thresholds for RBC transfusion. Based on TOP/ETTNO — verify against institutional protocol.
+        </div>
+        <table class="tx-table" id="txTable">
+          <thead><tr><th>Support</th><th>Wk 1</th><th>Wk 2</th><th>≥Wk 3</th></tr></thead>
+          <tbody>
+            <tr data-support="invasive"><td>Invasive MV</td><td class="threshold">≤13.0</td><td class="threshold">≤12.0</td><td class="threshold">≤11.0</td></tr>
+            <tr data-support="niv"><td>NIV / HFNC</td><td class="threshold">≤12.0</td><td class="threshold">≤10.0</td><td class="threshold">≤9.0</td></tr>
+            <tr data-support="nc"><td>Low-flow NC</td><td class="threshold">≤11.0</td><td class="threshold">≤9.5</td><td class="threshold">≤8.5</td></tr>
+            <tr data-support="ra"><td>Room air</td><td class="threshold">≤10.0</td><td class="threshold">≤8.5</td><td class="threshold">≤7.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="calc-content" data-calc="bili">
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+          Phototherapy thresholds (TB, mg/dL) for preterm infants. Lower if risk factors.
+        </div>
+        <table class="tx-table">
+          <thead><tr><th>GA (wks)</th><th>Phototherapy</th><th>Exchange</th></tr></thead>
+          <tbody>
+            <tr><td>&lt;26</td><td class="threshold">4–6</td><td class="threshold">11–14</td></tr>
+            <tr><td>26–27</td><td class="threshold">5–7</td><td class="threshold">12–15</td></tr>
+            <tr><td>28–29</td><td class="threshold">6–8</td><td class="threshold">13–16</td></tr>
+            <tr><td>30–31</td><td class="threshold">7–9</td><td class="threshold">14–17</td></tr>
+            <tr><td>32–33</td><td class="threshold">8–10</td><td class="threshold">15–18</td></tr>
+            <tr><td>34–35</td><td class="threshold">10–12</td><td class="threshold">17–19</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="filters" id="filters">
+    <div class="chip active" data-filter="all">All <span class="count" id="count-all">0</span></div>
+    <div class="chip" data-filter="due">Due <span class="count" id="count-due">0</span></div>
+    <div class="chip" data-filter="active">Active <span class="count" id="count-active">0</span></div>
+    <div class="chip" data-filter="hide-done">Hide done</div>
+  </div>
+
+  <div class="tools-row">
+    <span class="summary-line" id="patientSummary"></span>
+    <div>
+      <button class="tool-btn" onclick="toggleAllSections()">Expand/Collapse</button>
+      <button class="tool-btn" onclick="window.print()">Print</button>
+      <button class="tool-btn" onclick="resetChecks()">Reset</button>
+    </div>
+  </div>
+
+  <div id="taskList"></div>
+
+  <footer>
+    Educational tool only. Verify against Ochsner Baptist NICU protocols and clinical judgment.
+  </footer>
+</div>
+
+<script>
+  const SYSTEMS = {
+    respiratory: { label: 'Respiratory', color: 'var(--resp)' },
+    cardiac:     { label: 'Cardiovascular', color: 'var(--cardiac)' },
+    neuro:       { label: 'Neurology / Sensory', color: 'var(--neuro)' },
+    nutrition:   { label: 'Nutrition / GI', color: 'var(--nutrition)' },
+    heme:        { label: 'Hematology', color: 'var(--heme)' },
+    endocrine:   { label: 'Endocrine / Metabolic', color: 'var(--endocrine)' },
+    id:          { label: 'ID / Immunizations', color: 'var(--id)' },
+    discharge:   { label: 'Discharge Readiness', color: 'var(--discharge)' },
+  };
+
+  const STATUS_ORDER = ['due', 'active', 'note'];
+  const SYSTEM_ORDER = ['respiratory','cardiac','neuro','nutrition','heme','endocrine','id','discharge'];
+
+  const checks = new Set();
+  const collapsedSystems = new Set();
+  const flipped = new Set();
+  let currentFilter = 'all';
+  let hideDone = false;
+
+  const ctx = {
+    respSupport: 'noninvasive',
+    lines: new Set(['picc']),
+    feeding: 'advancing',
+    tpn: true,
+    steroidStatus: null,
+  };
+
+  const LINE_LABELS = { picc: 'PICC', uvc: 'UVC', uac: 'UAC', pal: 'PAL' };
+  const FEED_LABELS = { npo: 'NPO', advancing: 'Advancing', full_enteral: 'Full enteral' };
+  const RESP_LABELS = { noninvasive: 'Noninvasive', invasive: 'Invasive' };
+  const STEROID_LABELS = { active: 'Active', history: 'History' };
+
+  function formatPMA(weeks, days) { return `${weeks} ${days}/7`; }
+  function gaTotalWeeks(w, d) { return w + d/7; }
+  // PMA computed from 1-indexed WOL where WOL 1 = DOL 1-7.
+  // PMA_weeks = GA_weeks + (WOL - 1); days component preserved from GA.
+  function computePMA(gaWeeks, gaDays, wol) {
+    const totalDays = gaWeeks * 7 + gaDays + (wol - 1) * 7;
+    const w = Math.floor(totalDays / 7);
+    const d = totalDays % 7;
+    return { weeks: w, days: d, decimal: totalDays / 7 };
+  }
+  function dolRange(wol) {
+    const start = (wol - 1) * 7 + 1;
+    const end = wol * 7;
+    return { start, end, label: `DOL ${start}-${end}` };
+  }
+  function classifyBW(weight) {
+    if (weight < 1000) return 'ELBW';
+    if (weight < 1500) return 'VLBW';
+    if (weight < 2500) return 'LBW';
+    return 'NBW';
+  }
+  function classifyGA(gaWeeks) {
+    if (gaWeeks < 28) return 'Extremely preterm';
+    if (gaWeeks < 32) return 'Very preterm';
+    if (gaWeeks < 34) return 'Moderate preterm';
+    if (gaWeeks < 37) return 'Late preterm';
+    return 'Term';
+  }
+  function getFeedRange(weight) {
+    if (weight < 500) return 'lt500';
+    if (weight < 750) return '500_750';
+    if (weight < 1000) return '750_999';
+    if (weight < 1500) return '1000_1499';
+    if (weight < 2000) return '1500_1999';
+    if (weight < 2500) return '2000_2499';
+    return 'gte2500';
+  }
+  function getFluidBand(weight) {
+    if (weight < 750) return 'lt750';
+    if (weight < 1000) return '750_999';
+    if (weight < 1500) return '1000_1499';
+    if (weight < 2500) return '1500_2499';
+    return 'gte2500';
+  }
+
+  // ============= FEEDING PROTOCOL DATA (Ochsner Baptist) =============
+  const FEED_PROTOCOLS = {
+    lt500: {
+      label: '<500 g',
+      init: 'Trophic 15-20 mL/kg/d × 3 days (not in TFG)',
+      advance: '20 mL/kg/d × 48-72h (DOL 4-7), then 20-30 mL/kg/d',
+      fortify: 'Prolacta +6 at ~60 mL/kg/d → Pro+8 by DOL 9',
+      switch: 'Prolacta → Similac HMF at 31 wks CGA OR 30 DOL (later)',
+      tpn: 'Custom TPN within 24h. Electrolytes q12h × 48-72h, then q24h. Mg/Phos within 24h. Daily RFP on TPN until Phos >4.5, Mg >2, K >4',
+      iron: 'Ferrous sulfate 4 mg/kg starting DOL 14',
+      line: 'Discontinue central line at ~100-120 mL/kg/d',
+      rows: [
+        [1,'MBM/DBM','—','15-20','120','3.5-4','2','Not in TFG'],
+        [2,'MBM/DBM','—','15-20','130','3.5-4','3',''],
+        [3,'MBM/DBM','—','15-20','130','3.5-4','3',''],
+        [4,'MBM/DBM','—','35-40','150','3.5-4','3',''],
+        [5,'MBM/DBM','—','55-60','150','3-3.5','3',''],
+        [6,'MBM/DBM','Pro+6','55-60','150','2.5-3.5','2','Fortify; PVS + DEKA 3×/wk'],
+        [7,'MBM/DBM','Pro+6','75-80','160','1.5-2.5','2',''],
+        [8,'MBM/DBM','Pro+6','95-110','—','1-2','0-2',''],
+        [9,'MBM/DBM','Pro+8','95-110','—','—','—','Na 2-4 mEq/kg; discontinue line'],
+        [10,'MBM/DBM','Pro+8','115-140','—','—','—',''],
+        [11,'MBM/DBM','Pro+8','135-160','—','—','—',''],
+        [12,'MBM/DBM','Pro+8','155-160','—','—','—',''],
+        [13,'MBM/DBM','Pro+8','160','—','—','—',''],
+        [14,'MBM/DBM','Pro+8','160','—','—','—','RFP; ferrous sulfate 4 mg/kg'],
+      ]
+    },
+    '500_750': {
+      label: '500–750 g',
+      init: 'Start 15-20 mL/kg/d',
+      advance: '20-30 mL/kg/d',
+      fortify: 'Prolacta +6 at ~60 mL/kg/d',
+      switch: 'Prolacta → Similac HMF at 31 wks CGA OR 30 DOL (later)',
+      tpn: 'Custom TPN within 24h. Electrolytes q12h × 48-72h. Mg/Phos within 24h. Daily RFP on TPN',
+      iron: 'Ferrous sulfate 4 mg/kg DOL 14',
+      line: 'Discontinue central line at ~100-120 mL/kg/d',
+      rows: [
+        [1,'MBM/DBM','—','15-20','100','3.5-4','3',''],
+        [2,'MBM/DBM','—','35-50','120','3.5-4','3',''],
+        [3,'MBM/DBM','—','55-80','120','3-3.5','2-3','Fortify ~60 mL/kg/d'],
+        [4,'MBM/DBM','Pro+6','55-80','130','2-3','0-2',''],
+        [5,'MBM/DBM','Pro+6','75-110','140','1.5-2.5','0-2','PVS + DEKA 3×/wk'],
+        [6,'MBM/DBM','Pro+6','95-130','140','1-2','—','Discontinue central line'],
+        [7,'MBM/DBM','Pro+6','115-140','150','—','—',''],
+        [8,'MBM/DBM','Pro+6','135-160','—','—','—',''],
+        [9,'MBM/DBM','Pro+6','150-160','—','—','—',''],
+        [13,'MBM/DBM','Pro+6','150-160','—','—','—',''],
+        [14,'MBM/DBM','Pro+6','160','—','—','—','RFP; ferrous sulfate 4 mg/kg'],
+      ]
+    },
+    '750_999': {
+      label: '750–999 g',
+      init: 'Start 20 mL/kg/d',
+      advance: '20-30 mL/kg/d',
+      fortify: 'Similac HMF +4 at DOL 3',
+      switch: 'DHM → SSC 24 HP at 34 wks AND ≥1.5 kg (whichever later)',
+      tpn: 'Custom TPN within 24h. Electrolytes q12h × 48-72h. Mg/Phos within 24h. Daily RFP',
+      iron: 'Ferrous sulfate 4 mg/kg DOL 14',
+      line: 'Discontinue central line at ~100-120 mL/kg/d',
+      rows: [
+        [1,'MBM/DBM','—','20-30','90','3.5-4','3',''],
+        [2,'MBM/DBM','—','40-60','110','3-4','3',''],
+        [3,'MBM/DBM','HMF+4','60','120','2-3','2','Fortify'],
+        [4,'MBM/DBM','HMF+4','80-90','120','1.5-2.5','0-2',''],
+        [5,'MBM/DBM','HMF+4','100-120','130','1-2','—','400 IU Vit D'],
+        [6,'MBM/DBM','HMF+4','120-150','140','1-1.5','—','Discontinue central line'],
+        [7,'MBM/DBM','HMF+4','140-160','150','—','—',''],
+        [13,'MBM/DBM','HMF+4','140-160','—','—','—',''],
+        [14,'MBM/DBM','HMF+4','140-160','—','—','—','RFP; ferrous sulfate 4 mg/kg'],
+      ]
+    },
+    '1000_1499': {
+      label: '1000–1499 g',
+      init: 'Start 20-30 mL/kg/d',
+      advance: '30 mL/kg/d',
+      fortify: 'HMF +4 at DOL 3',
+      switch: 'DHM → SSC 24 HP at 34 wks AND ≥1.5 kg',
+      tpn: 'Custom TPN within 24h. Electrolytes q12h × 48-72h',
+      iron: 'Ferrous sulfate 4 mg/kg DOL 14',
+      line: 'Discontinue central line at ~100-120 mL/kg/d',
+      rows: [
+        [1,'MBM/DBM','—','20-30','80','4','3',''],
+        [2,'MBM/DBM','—','50-60','100','3.5','3',''],
+        [3,'MBM/DBM','HMF+4','60','110','2.5','2','Fortify'],
+        [4,'MBM/DBM','HMF+4','90','120','2','2','400 IU Vit D'],
+        [5,'MBM/DBM','HMF+4','120','130','—','—','Discontinue central line'],
+        [6,'MBM/DBM','HMF+4','150','150','—','—',''],
+        [13,'MBM/DBM','HMF+4','150','—','—','—',''],
+        [14,'MBM/DBM','HMF+4','150','—','—','—','RFP; ferrous sulfate 4 mg/kg'],
+      ]
+    },
+    '1500_1999': {
+      label: '1500–1999 g',
+      init: 'Start 20-30 mL/kg/d',
+      advance: '30 mL/kg/d',
+      fortify: 'HMF +4 (MBM/DBM) or SSC 24HP at DOL 3',
+      switch: 'DHM → SSC 24 HP at 34 wks',
+      tpn: 'Not all need TPN — enteral may suffice',
+      supp: 'MBM+HMF: 400 IU Vit D + 4 mg/kg Fe. SSC 24HP: 200 IU Vit D + 2 mg/kg Fe',
+      line: 'Discontinue central line at ~120 mL/kg/d',
+      rows: [
+        [1,'M/DBM, SSC','—','20-30','75','4','3',''],
+        [2,'M/DBM, SSC','—','50-60','85','3.5','3',''],
+        [3,'M/DBM, SSC','HMF+4 / SSC24HP','60','95','2.5','2','Fortify'],
+        [4,'M/DBM, SSC','HMF+4 / SSC24HP','90','105','2','2','Supplementation'],
+        [5,'M/DBM, SSC','HMF+4 / SSC24HP','120','115','—','—','Discontinue central line'],
+        [6,'M/DBM, SSC','HMF+4 / SSC24HP','150','130','—','—',''],
+        [13,'M/DBM, SSC','HMF+4 / SSC24HP','150','150','—','—',''],
+        [14,'M/DBM, SSC','HMF+4 / SSC24HP','150','—','—','—','Begin iron'],
+      ]
+    },
+    '2000_2499': {
+      label: '2000–2499 g',
+      init: 'Start 20-30 mL/kg/d',
+      advance: '30 mL/kg/d',
+      fortify: 'HMF +4 at DOL 3',
+      formula: 'Recommend Neosure 22 kcal/oz',
+      tpn: 'Not all need TPN',
+      supp: 'MBM+HMF: 400 IU Vit D + 4 mg/kg Fe. Neo22: 1 mL PVS + 2 mg/kg Fe. Combine PVS+Fe at 3 kg',
+      line: 'Discontinue central line at ~115 mL/kg/d',
+      rows: [
+        [1,'M/DBM, Neo22','—','20-30','75','3.5','3',''],
+        [2,'M/DBM, Neo22','—','30-60','85','3.5','3',''],
+        [3,'M/DBM, Neo22','HMF+4','40-60','95','2.5','2','Fortify'],
+        [4,'M/DBM, Neo22','HMF+4','50-90','105','2','2','Supplementation'],
+        [5,'M/DBM, Neo22','HMF+4','60-115','115','—','—','Discontinue central line'],
+        [6,'M/DBM, Neo22','HMF+4','120-150','—','—','—',''],
+        [13,'M/DBM, Neo22','HMF+4','120-150','—','—','—',''],
+        [14,'MBM, Neo22','HMF+4','120-150','—','—','—','Begin iron'],
+      ]
+    },
+    gte2500: {
+      label: '≥2500 g',
+      init: 'Start 20-30 mL/kg/d',
+      advance: '30 mL/kg/d',
+      formula: '<36 wk → Neosure 22. ≥36 wk → Sim Total Care (STC)',
+      tpn: 'Not all need TPN — enteral may suffice',
+      supp: '<36 wk: 1 mL PVS/Fe. ≥36 wk: 400 IU Vit D',
+      note: 'Take into account why infant is admitted; these volumes may not be appropriate for an otherwise-MBU infant',
+      rows: [
+        [1,'M/DBM, Neo22, STC','20-22','20-30','60','3-3.5','3',''],
+        [2,'M/DBM, Neo22, STC','20-22','20-30','70','3-3.5','3',''],
+        [3,'M/DBM, Neo22, STC','20-22','40-60','80','2-2.5','2',''],
+        [4,'M/DBM, Neo22, STC','20-22','60-80','90','2','2','Supplementation'],
+        [5,'M/DBM, Neo22, STC','20-22','80-100','100','—','—',''],
+        [6,'M/DBM, Neo22, STC','20-22','100-120','—','—','—',''],
+        [13,'MBM, Neo22, STC','20-22','120-150','—','—','—',''],
+        [14,'MBM, Neo22, STC','20-22','120-150','—','—','—',''],
+      ]
+    },
+  };
+
+  // 1-indexed WOL: WOL 1 → DOL 1-7, WOL 2 → DOL 8-14, etc.
+  function renderFeedTable(rows, wol) {
+    const startDay = (wol - 1) * 7 + 1;
+    const endDay = wol * 7;
+    const html = rows.map(r => {
+      const dol = r[0];
+      const inRange = dol >= startDay && dol <= endDay;
+      const cls = inRange ? 'row-highlight' : '';
+      return `<tr class="${cls}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td></tr>`;
+    }).join('');
+    return `<table class="ptable">
+      <thead><tr><th>DOL</th><th>Feed</th><th>kCal</th><th>Enteral</th><th>TFG</th><th>aa</th><th>Lipid</th><th>Notes</th></tr></thead>
+      <tbody>${html}</tbody>
+    </table>`;
+  }
+
+  function renderFeedingProtocol(weight, wol) {
+    const key = getFeedRange(weight);
+    const p = FEED_PROTOCOLS[key];
+    return `
+      <div class="protocol-section">
+        <h4>${p.label} feeding guideline</h4>
+        <ul class="protocol-list">
+          <li><strong>Initiate:</strong> ${p.init}</li>
+          <li><strong>Advance:</strong> ${p.advance}</li>
+          ${p.fortify ? `<li><strong>Fortify:</strong> ${p.fortify}</li>` : ''}
+          ${p.switch ? `<li><strong>Switch:</strong> ${p.switch}</li>` : ''}
+          ${p.formula ? `<li><strong>Formula:</strong> ${p.formula}</li>` : ''}
+          ${p.tpn ? `<li><strong>TPN:</strong> ${p.tpn}</li>` : ''}
+          ${p.supp ? `<li><strong>Supplements:</strong> ${p.supp}</li>` : ''}
+          ${p.iron ? `<li><strong>Iron:</strong> ${p.iron}</li>` : ''}
+          ${p.line ? `<li><strong>Line:</strong> ${p.line}</li>` : ''}
+        </ul>
+        ${p.note ? `<div class="protocol-note-box"><strong>Note:</strong> ${p.note}</div>` : ''}
+      </div>
+      <div class="protocol-section">
+        <h4>Day-by-day schedule (mL/kg/d unless noted)</h4>
+        ${renderFeedTable(p.rows, wol)}
+      </div>
+    `;
+  }
+
+  function renderFluidProtocol(weight, wol) {
+    const bands = [
+      { key: 'gte2500', label: '>2500',     v: [60,70,80,90,100,110,130,150] },
+      { key: '1500_2499', label: '1500-2500', v: [65,75,85,95,105,115,130,150] },
+      { key: '1000_1499', label: '1000-1500', v: [80,80,100,100,110,120,130,150] },
+      { key: '750_999', label: '750-999',   v: [90,90,110,110,120,130,140,150] },
+      { key: 'lt750', label: '<750',        v: [100,100,120,120,130,140,140,150] },
+    ];
+    const myBand = getFluidBand(weight);
+    // For WOL 1 (first week), highlight the BW row
+    let rows = bands.map(b => {
+      const cells = b.v.map(v => `<td>${v}</td>`).join('');
+      const rowCls = (b.key === myBand && wol === 1) ? 'row-highlight' : '';
+      return `<tr class="${rowCls}"><td>${b.label}</td>${cells}</tr>`;
+    }).join('');
+    return `
+      <div class="protocol-section">
+        <h4>Total fluid goal (mL/kg/d) by BW × DOL</h4>
+        <table class="ptable">
+          <thead><tr><th>BW (g)</th><th>D0</th><th>D1</th><th>D2</th><th>D3</th><th>D4</th><th>D5</th><th>D6</th><th>D7</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="protocol-section">
+        <h4>Adjust ↑ by 10-20 mL/kg/d if</h4>
+        <ul class="protocol-list">
+          <li>Urine output &lt;0.5 mL/kg/hr over 12-24h</li>
+          <li>Na &gt;145 and/or rising</li>
+          <li>Total fluid balance negative</li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>Adjust ↓ by 10-20 mL/kg/d if</h4>
+        <ul class="protocol-list"><li>Na &lt;130</li></ul>
+      </div>
+      <div class="protocol-section">
+        <h4>Lab monitoring</h4>
+        <ul class="protocol-list">
+          <li>BW &lt;1000 g: electrolytes q12h × 48-72h, then q24h</li>
+          <li>BW &gt;1000 g: electrolytes at 24h of age, then as needed</li>
+          <li>Daily weights; strict intake/output assessed q12h</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderMBDProtocol() {
+    return `
+      <div class="protocol-section">
+        <h4>Who to screen</h4>
+        <p>All infants born <span class="pma-marker">&lt;1500 g</span> OR <span class="pma-marker">≤30 wks GA</span>. Primary screen at <strong>2 weeks of life</strong> once on full enteral feeds.</p>
+      </div>
+      <div class="protocol-section">
+        <h4>Primary screen (WOL 2 / DOL 14, on full feeds)</h4>
+        <ul class="protocol-list">
+          <li>Obtain <strong>RFP</strong></li>
+          <li>If <strong>Phos &lt;4.5 mg/dL</strong>: start Na/K-Phos + Ca carbonate (Ca:P ratio 1.5-1.7:1). Recheck PTH, RFP, urine Cr/Phos in 1 wk</li>
+          <li>If <strong>Phos ≥4.5 mg/dL</strong>: repeat labs at WOL 4-6</li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>Secondary screen (WOL 4-6)</h4>
+        <p>Obtain: <code>RFP</code>, <code>Alk Phos</code>, <code>PTH</code>, <code>Urine Ca</code>, <code>Urine Cr</code>, <code>Urine Phos</code></p>
+        <table class="ptable">
+          <thead><tr><th>Pattern</th><th>Action</th></tr></thead>
+          <tbody>
+            <tr><td>PTH &lt;88, Phos &gt;5.5, AP &lt;600</td><td>Monthly repeat if risk factors</td></tr>
+            <tr><td>PTH &lt;88, Phos &lt;5.5</td><td>Calculate TRP. TRP &gt;95% → start Na/K-Phos 0.5 mmol/kg/d BID-TID</td></tr>
+            <tr><td>PTH 88-180, Phos 4.5-5.5, AP ≥700 or 500↑</td><td>TRP. &lt;75% → CaCarb 20-40 mg/kg/d BID-TID</td></tr>
+            <tr><td>PTH &gt;180, Phos &lt;4.5, AP ≥700</td><td>Start both Na/K-Phos + CaCarb (1.5-1.7:1)</td></tr>
+          </tbody>
+        </table>
+        <div class="protocol-note-box"><strong>Add</strong> High Risk Handling sign at bedside once supplementation starts; notify PT/OT.</div>
+      </div>
+      <div class="protocol-section">
+        <h4>TRP formula</h4>
+        <p><code>TRP = {1 - [(UrPhos/UrCr) × (SerCr/SerPhos)]} × 100</code><br>Normal 78-94%. Low &lt;78. High &gt;95.</p>
+      </div>
+    `;
+  }
+
+  function renderVitaminProtocol(weight, gaTotal) {
+    return `
+      <div class="protocol-section">
+        <h4>Infants &lt;36 wks GA</h4>
+        <table class="ptable">
+          <thead><tr><th>Feed type</th><th>Weight</th><th>Supplementation</th></tr></thead>
+          <tbody>
+            <tr><td>Unfortified EBM</td><td>&lt;2 kg</td><td>1 mL MVI + 4 mg/kg Fe</td></tr>
+            <tr><td>Unfortified EBM</td><td>≥2 kg</td><td>1 mL MVI + Fe</td></tr>
+            <tr><td>EBM + Similac HMF</td><td>≤2.5 kg</td><td>4 mg/kg Fe + 400 IU Vit D</td></tr>
+            <tr><td>EBM + Similac HMF</td><td>≥2.5 kg</td><td>4 mg/kg Fe</td></tr>
+            <tr><td>EBM + Prolacta</td><td>any</td><td>1 mL MVI + 0.5 mL DEKA 3×/wk + 4 mg/kg/d Fe</td></tr>
+            <tr><td>SSC</td><td>&lt;2.5 kg</td><td>200 IU Vit D + 2 mg/kg Fe</td></tr>
+            <tr><td>SSC / NeoSure / term formula</td><td>≥2.5 kg</td><td>2 mg/kg Fe</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="protocol-section">
+        <h4>Infants ≥36 wks GA</h4>
+        <ul class="protocol-list">
+          <li><strong>EBM:</strong> 400 IU Vit D for first year; add 1 mg/kg/d iron at 4 mo</li>
+          <li><strong>Term formula:</strong> 400 IU Vit D until taking ~32 oz/d</li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>Cholestasis (DBili &gt;2)</h4>
+        <ul class="protocol-list">
+          <li>≤2 kg: 0.5 mL MVI + Fe, 1 mL MVI, 0.5 mL DEKAs Plus</li>
+          <li>2-3 kg: 0.5 mL MVI + Fe, 1 mL MVI, 1 mL DEKAs Plus</li>
+          <li>3-6 kg: 1 mL MVI + Fe, 1.5 mL DEKAs Plus</li>
+          <li>Start iron DOL 14 for &lt;2.5 kg</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderPREMILOCProtocol() {
+    return `
+      <div class="protocol-section">
+        <h4>PREMILOC — Prophylactic hydrocortisone</h4>
+        <p><strong>Eligibility:</strong> GA &lt;28 wks, intubated, WOL 1-2 (DOL 1-10; best benefit within first 24 h)</p>
+        <p><strong>Goal:</strong> Reduce BPD/death</p>
+      </div>
+      <div class="protocol-section">
+        <h4>Course</h4>
+        <ul class="protocol-list">
+          <li><code>1 mg/kg/d</code> ÷ Q12h × 7 days</li>
+          <li>then <code>0.5 mg/kg/d</code> × 3 days</li>
+          <li>Cumulative <code>8.5 mg/kg</code></li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>Cautions</h4>
+        <ul class="protocol-list">
+          <li><strong>Avoid concurrent indomethacin/ibuprofen</strong> — spontaneous intestinal perforation risk</li>
+          <li>Monitor for hyperglycemia, hypertension</li>
+          <li>Increased risk of late-onset sepsis</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderDARTProtocol() {
+    return `
+      <div class="protocol-section">
+        <h4>DART — Low-dose dexamethasone</h4>
+        <p><strong>Eligibility:</strong> GA &lt;30 wks, intubated, WOL 2-4 (DOL 8-28), pre-36 wk PMA</p>
+        <p>NIH consensus: greatest benefit at BPD risk ≥50%</p>
+      </div>
+      <div class="protocol-section">
+        <h4>10-day taper (mg/kg/d)</h4>
+        <table class="ptable">
+          <thead><tr><th>Days</th><th>Dose</th></tr></thead>
+          <tbody>
+            <tr><td>1-3</td><td><code>0.15</code> ÷ Q12h</td></tr>
+            <tr><td>4-6</td><td><code>0.10</code> ÷ Q12h</td></tr>
+            <tr><td>7-8</td><td><code>0.05</code> ÷ Q12h</td></tr>
+            <tr><td>9-10</td><td><code>0.02</code> ÷ Q12h</td></tr>
+          </tbody>
+        </table>
+        <p>Cumulative <code>0.89 mg/kg</code></p>
+      </div>
+      <div class="protocol-section">
+        <h4>Monitoring</h4>
+        <ul class="protocol-list">
+          <li>Daily extubation readiness assessment</li>
+          <li>Glucose, BP, ventilator settings</li>
+          <li>Document goals & parental discussion before initiation</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderRescueDexProtocol() {
+    return `
+      <div class="protocol-section">
+        <h4>Rescue / extended dexamethasone</h4>
+        <p>For vent-dependent infants past the DART window (PMA ≥30 wks), or for second-course consideration after prior steroid exposure with persistent severe BPD.</p>
+      </div>
+      <div class="protocol-section">
+        <h4>Options</h4>
+        <ul class="protocol-list">
+          <li>Repeat DART-style 10-day taper</li>
+          <li>Extended taper (variable duration based on response)</li>
+          <li>Methylprednisolone (rare; per consult)</li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>Considerations</h4>
+        <ul class="protocol-list">
+          <li>Weigh cumulative steroid dose against neurodevelopmental risk</li>
+          <li>Document shared decision with family</li>
+          <li>Consider adjuncts: diuretics, fluid restriction, optimization of nutrition</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderBPDJensen() {
+    return `
+      <div class="protocol-section">
+        <h4>Jensen 2019 BPD severity (at 36 wks PMA)</h4>
+        <table class="ptable">
+          <thead><tr><th>Grade</th><th>Support at 36 wks PMA</th></tr></thead>
+          <tbody>
+            <tr><td>0 (No BPD)</td><td>Room air, no supplemental O₂</td></tr>
+            <tr><td>1 (Mild)</td><td>NC ≤2 L/min</td></tr>
+            <tr><td>2 (Moderate)</td><td>NC &gt;2 L/min or CPAP/NIPPV</td></tr>
+            <tr><td>3 (Severe)</td><td>Invasive mechanical ventilation</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="protocol-section">
+        <h4>Documentation</h4>
+        <ul class="protocol-list">
+          <li>Mode of support and FiO₂ at exactly 36 0/7 wks PMA</li>
+          <li>Total days on supplemental O₂</li>
+          <li>Duration of intubation</li>
+          <li>Use Calculators → BPD Severity for the lookup</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderTPNLabs() {
+    return `
+      <div class="protocol-section">
+        <h4>TPN lab schedule</h4>
+        <ul class="protocol-list">
+          <li><strong>Electrolytes:</strong> q12h × first 48-72h (POCT acceptable), then daily during advancement, q2-3d once stable</li>
+          <li><strong>Mg/Phos:</strong> within 24 h. Continue daily RFP while on TPN until Phos &gt;4.5, Mg &gt;2, K &gt;4</li>
+          <li><strong>Triglycerides:</strong> with each lipid advance, then weekly. Goal &lt;200 mg/dL</li>
+          <li><strong>LFTs + direct bili:</strong> weekly from WOL 2 to screen for PNAC</li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>GIR adjustments</h4>
+        <ul class="protocol-list">
+          <li>BG &lt;120: ↑ GIR by 1-2</li>
+          <li>BG 120-150: no change</li>
+          <li>BG 150-180: ↓ GIR by 1-2</li>
+          <li>BG &gt;180: GIR 3-4 minimum (4 for ≥1000 g)</li>
+        </ul>
+      </div>
+      <div class="protocol-section">
+        <h4>If cholestasis develops (D.bili &gt;2)</h4>
+        <ul class="protocol-list">
+          <li>Switch to SMOFlipid (Omegaven for refractory)</li>
+          <li>Cycle TPN if feasible</li>
+          <li>Minimize copper, manganese</li>
+          <li>Advance enteral feeds aggressively</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderCentralLineRemoval(weight) {
+    const key = getFeedRange(weight);
+    const p = FEED_PROTOCOLS[key];
+    return `
+      <div class="protocol-section">
+        <h4>Central line removal</h4>
+        <p>Per Ochsner Baptist feeding protocol — discontinue central line at <span class="pma-marker">~100-120 mL/kg/d</span> enteral feeds tolerated.</p>
+      </div>
+      <div class="protocol-section">
+        <h4>For ${p.label}</h4>
+        <p>${p.line || 'Discontinue central line at ~100-120 mL/kg/d enteral feeds'}</p>
+      </div>
+      <div class="protocol-section">
+        <h4>Rationale</h4>
+        <ul class="protocol-list">
+          <li>Reduce CLABSI risk</li>
+          <li>Reduce thrombosis risk</li>
+          <li>Permit kangaroo care, hands-on parenting</li>
+        </ul>
+      </div>
+    `;
+  }
+
+  function renderProtocol(key, weight, wol, gaTotal, pmaDec) {
+    switch (key) {
+      case 'feeding': return renderFeedingProtocol(weight, wol);
+      case 'fluid': return renderFluidProtocol(weight, wol);
+      case 'mbd': return renderMBDProtocol();
+      case 'vitamins': return renderVitaminProtocol(weight, gaTotal);
+      case 'premiloc': return renderPREMILOCProtocol();
+      case 'dart': return renderDARTProtocol();
+      case 'rescue_dex': return renderRescueDexProtocol();
+      case 'bpd_jensen': return renderBPDJensen();
+      case 'tpn': return renderTPNLabs();
+      case 'line_removal': return renderCentralLineRemoval(weight);
+      default: return '';
+    }
+  }
+  const PROTOCOL_TITLES = {
+    feeding: 'Feeding Protocol',
+    fluid: 'Fluid Management',
+    mbd: 'MBD Screening',
+    vitamins: 'Vitamin / Iron Supplementation',
+    premiloc: 'PREMILOC Course',
+    dart: 'DART Course',
+    rescue_dex: 'Rescue Dexamethasone',
+    bpd_jensen: 'Jensen 2019 BPD Grading',
+    tpn: 'TPN Labs & Adjustments',
+    line_removal: 'Central Line Removal',
+  };
+
+  // ============= TASK GENERATION (1-indexed WOL) =============
+  // WOL 1 = DOL 1-7, WOL 2 = DOL 8-14, WOL 3 = DOL 15-21, WOL 4 = DOL 22-28, WOL 5 = DOL 29-35...
+  function generateTasks(gaWeeks, gaDays, wol, weight) {
+    const gaTotal = gaTotalWeeks(gaWeeks, gaDays);
+    const pma = computePMA(gaWeeks, gaDays, wol);
+    const pmaDec = pma.decimal;
+    const onNoninvasive = ctx.respSupport === 'noninvasive';
+    const onInvasive = ctx.respSupport === 'invasive';
+    const onSupport = onNoninvasive || onInvasive;
+    const onRA = !onSupport;
+    const hasLine = ctx.lines.size > 0;
+    const onTPN = ctx.tpn;
+    const stActive = ctx.steroidStatus === 'active';
+    const stHistory = ctx.steroidStatus === 'history';
+    const stAny = stActive || stHistory;
+    const onNPO = ctx.feeding === 'npo';
+    const advancingFeeds = ctx.feeding === 'advancing';
+    const fullEnteral = ctx.feeding === 'full_enteral';
+    const onEnteral = advancingFeeds || fullEnteral;
+
+    const tasks = [];
+
+    // ===== RESPIRATORY =====
+    if (gaTotal < 32) {
+      if (pmaDec < 33) {
+        tasks.push({ id:'r-caf-cont', system:'respiratory', title:'Continue caffeine', detail:'For AOP', status:'active' });
+      } else if (pmaDec >= 33 && pmaDec < 35) {
+        if (onRA) tasks.push({ id:'r-caf-dc', system:'respiratory', title:'Trial off caffeine', detail:'On room air — appropriate window', status:'due' });
+        else tasks.push({ id:'r-caf-hold', system:'respiratory', title:'Continue caffeine', detail:`On ${RESP_LABELS[ctx.respSupport].toLowerCase()} — defer wean`, status:'active' });
+      }
+
+      if (pmaDec >= 36 && onRA) {
+        tasks.push({ id:'r-aop-ct', system:'respiratory', title:'AOP discharge countdown', detail:'≥5-7 apnea-free days off methylxanthine', status:'active' });
+      }
+
+      if (pmaDec >= 35.5 && pmaDec < 37) {
+        tasks.push({ id:'r-bpd', system:'respiratory', title:'Assign BPD severity grade', detail:'Document at 36 wks PMA', status:'due', protocol:'bpd_jensen' });
+      }
+
+      // PREMILOC: WOL 1-2 (DOL 1-14, mostly covers DOL ≤10)
+      if (gaTotal < 28 && wol >= 1 && wol <= 2 && onInvasive && !stAny) {
+        tasks.push({ id:'r-premiloc', system:'respiratory', title:'Consider PREMILOC', detail:`GA <28 wks · WOL ${wol} · intubated`, status: wol === 1 ? 'due' : 'note', protocol:'premiloc' });
+      }
+      // DART: WOL 2-4 (DOL 8-28); due in core window WOL 2-3
+      if (gaTotal < 30 && wol >= 2 && wol <= 4 && pmaDec < 36 && onInvasive && !stAny) {
+        tasks.push({ id:'r-dart', system:'respiratory', title:'Consider DART', detail:`WOL ${wol} · intubated · pre-36 wk PMA`, status:(wol >= 2 && wol <= 3) ? 'due' : 'note', protocol:'dart' });
+      }
+      if (gaTotal < 30 && pmaDec >= 30 && pmaDec < 40 && onInvasive && !stActive) {
+        const title = stHistory ? 'Consider repeat dex course' : 'Consider rescue dex';
+        tasks.push({ id:'r-rescue', system:'respiratory', title, detail:'Vent-dependent past DART window', status:'note', protocol:'rescue_dex' });
+      }
+      if (stActive && onSupport) {
+        tasks.push({ id:'r-st-active', system:'respiratory', title:'Active steroid course', detail:'Daily extubation readiness check', status:'active' });
+      }
+
+      if (pmaDec >= 32 && pmaDec < 40 && gaTotal < 30 && onSupport) {
+        tasks.push({ id:'r-diuretic', system:'respiratory', title:'Consider diuretic for evolving BPD', detail:`On ${RESP_LABELS[ctx.respSupport].toLowerCase()} past 32 wks PMA`, status:'note' });
+      }
+    }
+
+    // ===== NEURO =====
+    if (gaTotal < 32) {
+      if (wol === 1) {
+        tasks.push({ id:'n-hus1', system:'neuro', title:'Cranial ultrasound', detail:'First-week HUS (DOL 7)', status:'due' });
+      } else if (wol === 4) {
+        tasks.push({ id:'n-hus2', system:'neuro', title:'Cranial ultrasound', detail:'~Day 28 HUS', status:'due' });
+      } else if (pmaDec >= 36 && pmaDec <= 40) {
+        tasks.push({ id:'n-hus3', system:'neuro', title:'Term-equivalent imaging', detail:'HUS or MRI', status:'due' });
+      }
+    }
+    if (gaTotal <= 30 || weight <= 1500) {
+      const firstExamPMA = Math.max(31, gaTotal + 4);
+      if (pmaDec >= firstExamPMA && pmaDec < firstExamPMA + 0.7) {
+        tasks.push({ id:'n-rop', system:'neuro', title:'Initial ROP screening exam', detail:`PMA ${pma.weeks} ${pma.days}/7`, status:'due' });
+      } else if (pmaDec >= firstExamPMA + 0.7) {
+        tasks.push({ id:'n-rop-fu', system:'neuro', title:'ROP follow-up', detail:'Per ophthalmology interval', status:'active' });
+      }
+    }
+    if (pmaDec >= 35) {
+      tasks.push({ id:'n-abr', system:'neuro', title:'Newborn hearing screen (ABR)', detail:'NICU stay ≥5 days', status: pmaDec >= 36 ? 'due':'active' });
+    }
+
+    // ===== NUTRITION =====
+    if (wol === 1 && !onNPO) {
+      tasks.push({ id:'nu-init', system:'nutrition', title:'Initiate feeds per protocol', detail:`BW ${weight}g · ${FEED_PROTOCOLS[getFeedRange(weight)].label}`, status:'due', protocol:'feeding' });
+    }
+    if (advancingFeeds && pmaDec < 36) {
+      tasks.push({ id:'nu-adv', system:'nutrition', title:'Advance feeds per protocol', detail:`${FEED_PROTOCOLS[getFeedRange(weight)].label} · WOL ${wol}`, status:'active', protocol:'feeding' });
+    }
+
+    // Fluid management — first week
+    if (wol === 1 && weight < 2500) {
+      tasks.push({ id:'nu-fluid', system:'nutrition', title:'Set total fluid goal', detail:'Per BW × DOL table', status:'active', protocol:'fluid' });
+    }
+
+    // Central line removal
+    if (hasLine && fullEnteral) {
+      tasks.push({ id:'nu-line', system:'nutrition', title:'Discontinue central line', detail:`On full enteral · ${Array.from(ctx.lines).map(l=>LINE_LABELS[l]).join('+')} in place`, status:'due', protocol:'line_removal' });
+    } else if (hasLine && advancingFeeds && weight < 1500) {
+      tasks.push({ id:'nu-line-watch', system:'nutrition', title:'Plan for central line removal', detail:'Goal ~100-120 mL/kg/d enteral', status:'active', protocol:'line_removal' });
+    }
+
+    if (onTPN) {
+      tasks.push({ id:'nu-tpn', system:'nutrition', title:'TPN labs & wean', detail:'Electrolytes, RFP, TG, LFTs per protocol', status:'active', protocol:'tpn' });
+    }
+
+    if (wol >= 2) {
+      tasks.push({ id:'nu-gr', system:'nutrition', title:'Weekly growth velocity check', detail:'Target 15-20 g/kg/d', status:'active' });
+    }
+
+    if (onNPO && wol >= 1) {
+      tasks.push({ id:'nu-npo', system:'nutrition', title:'Reassess NPO status', detail:'Document reason; consider trophics', status:'active' });
+    }
+
+    if (onEnteral && wol >= 2 && weight < 2500 && gaTotal < 37) {
+      tasks.push({ id:'nu-vit', system:'nutrition', title:'Vitamin / iron supplementation', detail:'Per feed type × weight', status: (wol === 2 || wol === 3) ? 'due':'active', protocol:'vitamins' });
+    }
+
+    // MBD screening (<1500 g or ≤30 wks)
+    if ((weight < 1500 || gaTotal <= 30) && fullEnteral && wol === 2) {
+      tasks.push({ id:'nu-mbd-1', system:'nutrition', title:'MBD primary screen (RFP)', detail:'2 wk · on full feeds', status:'due', protocol:'mbd' });
+    } else if ((weight < 1500 || gaTotal <= 30) && fullEnteral && wol >= 4 && wol <= 6) {
+      tasks.push({ id:'nu-mbd-2', system:'nutrition', title:'MBD secondary screen', detail:'4-6 wk · RFP, AlkPhos, PTH, UCa/Cr/Phos', status:'due', protocol:'mbd' });
+    } else if ((weight < 1500 || gaTotal <= 30) && fullEnteral && wol > 6) {
+      tasks.push({ id:'nu-mbd-mon', system:'nutrition', title:'MBD monitoring', detail:'Monthly if risk factors present', status:'active', protocol:'mbd' });
+    }
+
+    // ===== HEME =====
+    if (gaTotal < 32 && wol >= 2) {
+      tasks.push({ id:'h-aop', system:'heme', title:'Anemia surveillance', detail:'Weekly CBC trend', status:'active' });
+    }
+    if (gaTotal < 37 && onEnteral && wol >= 2 && weight < 2500) {
+      tasks.push({ id:'h-iron', system:'heme', title:'Start / verify iron supplementation', detail:'Per Ochsner vitamin/iron table', status: (wol === 2 || wol === 3) ? 'due':'active', protocol:'vitamins' });
+    }
+
+    // ===== ENDOCRINE =====
+    if ((gaTotal < 32 || weight < 1500) && wol === 2) {
+      tasks.push({ id:'e-nbs', system:'endocrine', title:'Repeat newborn screen', detail:'2 wk · preterm/VLBW', status:'due' });
+    }
+    if (gaTotal < 32 && wol === 4) {
+      tasks.push({ id:'e-tsh', system:'endocrine', title:'Repeat TSH / NBS', detail:'~1 month · delayed rise risk', status:'due' });
+    }
+    if (gaTotal < 34 && (wol === 1 || onTPN || stActive)) {
+      const t = stActive ? 'On steroids — watch hyperglycemia' : onTPN ? 'On TPN' : 'First week';
+      tasks.push({ id:'e-gluc', system:'endocrine', title:'Glucose monitoring', detail:t, status:'active' });
+    }
+    if (stAny) {
+      tasks.push({ id:'e-adrenal', system:'endocrine', title:'HPA-axis suppression watch', detail: stActive ? 'Active course' : 'Post-course', status:'active' });
+    }
+
+    // ===== ID =====
+    if (weight < 2000 && wol === 1) {
+      tasks.push({ id:'i-hepb-defer', system:'id', title:'Hep B vaccine deferred', detail:'BW <2000 g; HBsAg-neg mother', status:'note' });
+    }
+    if ((weight >= 2000 && wol < 5) || wol === 5) {
+      tasks.push({ id:'i-hepb', system:'id', title:'Hep B vaccine', detail:'≥2000 g or 30 d DOL', status:'due' });
+    }
+    if (wol === 9) {
+      tasks.push({ id:'i-2mo', system:'id', title:'2-month vaccines', detail:'Chronological 60 d', status:'due' });
+    }
+    if (hasLine) {
+      tasks.push({ id:'i-clabsi', system:'id', title:'CLABSI prevention review', detail:`${Array.from(ctx.lines).map(l=>LINE_LABELS[l]).join('+')} · daily necessity check`, status:'active' });
+    }
+    if (stAny) {
+      tasks.push({ id:'i-st-infx', system:'id', title:'Infection vigilance', detail:'Steroid exposure — low threshold for work-up', status:'active' });
+    }
+
+    // ===== DISCHARGE =====
+    if (pmaDec >= 35) {
+      if (gaTotal < 37) {
+        tasks.push({ id:'d-carseat', system:'discharge', title:'Car seat tolerance test', detail:'90-120 min observation', status: pmaDec >= 36 ? 'due':'active' });
+      }
+      tasks.push({ id:'d-crib', system:'discharge', title:'Thermoregulation in open crib', detail:'≥24-48 h, weight ≥1800 g', status: pmaDec >= 36 ? 'due':'active' });
+      if (!fullEnteral) tasks.push({ id:'d-po', system:'discharge', title:'Progress to full PO feeding', detail:`Currently ${FEED_LABELS[ctx.feeding].toLowerCase()}`, status:'active' });
+      tasks.push({ id:'d-pcp', system:'discharge', title:'PCP & subspecialty follow-up', detail:'2-7 d post-discharge', status: pmaDec >= 36 ? 'due':'active' });
+      if (gaTotal < 32) tasks.push({ id:'d-hrif', system:'discharge', title:'HRIF referral', detail:'<32 wks GA', status: pmaDec >= 36 ? 'due':'active' });
+    }
+
+    return tasks;
+  }
+
+  // ============= RENDER =============
+  function renderTasks() {
+    const gaWeeks = parseInt(document.getElementById('gaWeeks').value) || 0;
+    const gaDays  = parseInt(document.getElementById('gaDays').value) || 0;
+    let wol       = parseInt(document.getElementById('wol').value) || 1;
+    if (wol < 1) wol = 1;
+    const weight  = parseInt(document.getElementById('weight').value) || 0;
+
+    const pma = computePMA(gaWeeks, gaDays, wol);
+    const dols = dolRange(wol);
+    document.getElementById('pmaDisplay').textContent = formatPMA(pma.weeks, pma.days);
+    document.getElementById('bwClass').textContent = classifyBW(weight);
+    document.getElementById('gaClass').textContent = classifyGA(gaWeeks + gaDays/7);
+    document.getElementById('wolHelper').textContent = dols.label;
+
+    const linesText = ctx.lines.size > 0
+      ? Array.from(ctx.lines).map(l => LINE_LABELS[l]).join('+')
+      : null;
+    const ctxBits = [
+      `PMA ${pma.weeks} ${pma.days}/7`,
+      `GA ${gaWeeks} ${gaDays}/7`,
+      `WOL ${wol} (${dols.label})`,
+      `${weight}g`,
+      ctx.respSupport ? RESP_LABELS[ctx.respSupport] : 'RA',
+      linesText,
+      ctx.tpn ? 'TPN' : null,
+      FEED_LABELS[ctx.feeding],
+      ctx.steroidStatus ? `Steroids: ${STEROID_LABELS[ctx.steroidStatus]}` : null,
+    ].filter(Boolean);
+    document.getElementById('patientSummary').innerHTML = ctxBits.join('<span class="sep">·</span>');
+
+    let tasks = generateTasks(gaWeeks, gaDays, wol, weight);
+
+    const counts = { all: tasks.length, due: 0, active: 0, note: 0 };
+    tasks.forEach(t => { counts[t.status] = (counts[t.status] || 0) + 1; });
+    document.getElementById('count-all').textContent = counts.all;
+    document.getElementById('count-due').textContent = counts.due;
+    document.getElementById('count-active').textContent = counts.active;
+
+    let filteredTasks = tasks.slice();
+    if (currentFilter !== 'all') filteredTasks = filteredTasks.filter(t => t.status === currentFilter);
+    if (hideDone) filteredTasks = filteredTasks.filter(t => !checks.has(t.id));
+
+    const grouped = {};
+    SYSTEM_ORDER.forEach(s => { grouped[s] = []; });
+    filteredTasks.forEach(t => { if (grouped[t.system]) grouped[t.system].push(t); });
+    Object.keys(grouped).forEach(s => {
+      grouped[s].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+    });
+
+    const container = document.getElementById('taskList');
+    container.innerHTML = '';
+
+    if (filteredTasks.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">✓</div>
+          <div class="empty-state-title">No items match current filter</div>
+          <div>Try a different filter or adjust patient parameters.</div>
+        </div>`;
+      highlightTxRow();
+      renderBpdRisk();
+      return;
+    }
+
+    SYSTEM_ORDER.forEach(sys => {
+      const items = grouped[sys];
+      if (!items || items.length === 0) return;
+
+      const isCollapsed = collapsedSystems.has(sys);
+      const doneCount = items.filter(t => checks.has(t.id)).length;
+
+      const section = document.createElement('div');
+      section.className = `system ${isCollapsed ? 'collapsed' : ''}`;
+      section.dataset.system = sys;
+
+      const header = document.createElement('div');
+      header.className = 'system-header';
+      header.innerHTML = `
+        <svg class="chevron" viewBox="0 0 12 12" fill="none">
+          <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="system-dot" style="background: ${SYSTEMS[sys].color}"></span>
+        <span class="system-name">${SYSTEMS[sys].label}</span>
+        <span class="system-count mono">${doneCount}/${items.length}</span>
+      `;
+      header.addEventListener('click', () => {
+        if (collapsedSystems.has(sys)) collapsedSystems.delete(sys);
+        else collapsedSystems.add(sys);
+        renderTasks();
+      });
+      section.appendChild(header);
+
+      const taskList = document.createElement('div');
+      taskList.className = 'task-list';
+
+      items.forEach(task => {
+        const isDone = checks.has(task.id);
+        const isFlipped = flipped.has(task.id);
+        const card = document.createElement('div');
+        card.className = `task ${isDone ? 'done' : ''} ${isFlipped ? 'flipped' : ''} ${task.status === 'due' ? 'is-due' : ''}`;
+        card.style.setProperty('--system-color', SYSTEMS[sys].color);
+
+        const protocolLink = task.protocol
+          ? `<div class="protocol-link" data-action="flip" data-task="${task.id}">
+               <svg viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+               <span>Show protocol</span>
+             </div>`
+          : '';
+
+        const protocolContent = task.protocol
+          ? `<div class="task-back">
+               <div class="task-back-header">
+                 <button class="flip-back-btn" data-action="flip" data-task="${task.id}">
+                   <svg viewBox="0 0 12 12" fill="none"><path d="M10 6H2M5 3L2 6l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                   Back
+                 </button>
+                 <span class="protocol-title">${PROTOCOL_TITLES[task.protocol] || 'Protocol'}</span>
+               </div>
+               <div class="protocol-content">${renderProtocol(task.protocol, weight, wol, gaTotalWeeks(gaWeeks, gaDays), pma.decimal)}</div>
+             </div>`
+          : '';
+
+        card.innerHTML = `
+          <div class="task-front" data-action="check" data-task="${task.id}">
+            <div class="checkbox">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <path d="M2 6L5 9L10 3" stroke="#0a0e1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="task-body">
+              <div class="task-title-row">
+                <div class="task-title">${task.title}</div>
+                <div class="status-badge status-${task.status}">${task.status}</div>
+              </div>
+              <div class="task-detail">${task.detail}</div>
+              ${protocolLink}
+            </div>
+          </div>
+          ${protocolContent}
+        `;
+
+        card.querySelectorAll('[data-action="flip"]').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            flipCard(task.id);
+          });
+        });
+        const front = card.querySelector('.task-front');
+        if (front) {
+          front.addEventListener('click', (e) => {
+            if (e.target.closest('[data-action="flip"]')) return;
+            toggleCheck(task.id);
+          });
+        }
+
+        taskList.appendChild(card);
+      });
+
+      section.appendChild(taskList);
+      container.appendChild(section);
+    });
+
+    highlightTxRow();
+    renderBpdRisk();
+  }
+
+  function toggleCheck(id) {
+    if (checks.has(id)) checks.delete(id);
+    else checks.add(id);
+    renderTasks();
+  }
+  function flipCard(id) {
+    if (flipped.has(id)) flipped.delete(id);
+    else flipped.add(id);
+    renderTasks();
+  }
+  function resetChecks() {
+    checks.clear();
+    flipped.clear();
+    renderTasks();
+  }
+  function toggleAllSections() {
+    const anyExpanded = SYSTEM_ORDER.some(s => !collapsedSystems.has(s));
+    if (anyExpanded) SYSTEM_ORDER.forEach(s => collapsedSystems.add(s));
+    else collapsedSystems.clear();
+    renderTasks();
+  }
+  function togglePanel(panelId) {
+    document.getElementById(panelId).classList.toggle('collapsed');
+  }
+
+  document.querySelectorAll('.ctx-options').forEach(group => {
+    const mode = group.dataset.mode;
+    const groupName = group.dataset.group;
+    group.addEventListener('click', (e) => {
+      const chip = e.target.closest('.opt-chip');
+      if (!chip) return;
+      if (mode === 'single') {
+        group.querySelectorAll('.opt-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        if (groupName) ctx[groupName] = chip.dataset.value;
+      } else if (mode === 'single-deselect') {
+        if (chip.classList.contains('active')) {
+          chip.classList.remove('active');
+          if (groupName) ctx[groupName] = null;
+        } else {
+          group.querySelectorAll('.opt-chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          if (groupName) ctx[groupName] = chip.dataset.value;
+        }
+      } else if (mode === 'multi') {
+        chip.classList.toggle('active');
+        const value = chip.dataset.value;
+        if (chip.classList.contains('active')) ctx[groupName].add(value);
+        else ctx[groupName].delete(value);
+      } else if (mode === 'toggle') {
+        chip.classList.toggle('active');
+        const key = chip.dataset.toggle;
+        ctx[key] = chip.classList.contains('active');
+      }
+      if (!group.closest('#panel-calc')) renderTasks();
+    });
+  });
+
+  document.querySelectorAll('#filters .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const filter = chip.dataset.filter;
+      if (filter === 'hide-done') {
+        hideDone = !hideDone;
+        chip.classList.toggle('active', hideDone);
+      } else {
+        document.querySelectorAll('#filters .chip').forEach(c => {
+          if (c.dataset.filter !== 'hide-done') c.classList.remove('active');
+        });
+        chip.classList.add('active');
+        currentFilter = filter;
+      }
+      renderTasks();
+    });
+  });
+
+  ['gaWeeks','gaDays','wol','weight'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderTasks);
+  });
+
+  // ============= CALCULATORS =============
+  document.querySelectorAll('.calc-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const calc = tab.dataset.calc;
+      document.querySelectorAll('.calc-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.calc-content').forEach(c => c.classList.remove('active'));
+      document.querySelector(`.calc-content[data-calc="${calc}"]`).classList.add('active');
+    });
+  });
+
+  let bpdSupport = 'ra', bpdO2 = 'no';
+  document.querySelectorAll('#bpdSupport .opt-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#bpdSupport .opt-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active'); bpdSupport = chip.dataset.value; renderBpdGrade();
+    });
+  });
+  document.querySelectorAll('#bpdO2 .opt-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#bpdO2 .opt-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active'); bpdO2 = chip.dataset.value; renderBpdGrade();
+    });
+  });
+  function renderBpdGrade() {
+    let grade, label, detail;
+    if (bpdSupport === 'ra' && bpdO2 === 'no') { grade=0; label='No BPD'; detail='No support, no supplemental O₂.'; }
+    else if (bpdSupport === 'ra' && bpdO2 === 'yes') { grade=1; label='Grade 1'; detail='Room air on supplemental O₂ — verify; consistent with Grade 1.'; }
+    else if (bpdSupport === 'nc-low') { grade=1; label='Grade 1 (Mild)'; detail='NC ≤2 L/min at 36 wks PMA.'; }
+    else if (bpdSupport === 'nc-high') { grade=2; label='Grade 2 (Moderate)'; detail='NC >2 L/min at 36 wks PMA.'; }
+    else if (bpdSupport === 'niv') { grade=2; label='Grade 2 (Moderate)'; detail='CPAP/NIPPV at 36 wks PMA.'; }
+    else if (bpdSupport === 'invasive') { grade=3; label='Grade 3 (Severe)'; detail='Invasive ventilation at 36 wks PMA.'; }
+    document.getElementById('bpdGradeResult').innerHTML = `
+      <div class="calc-result-label">Result</div>
+      <div class="calc-result-value"><span class="grade-badge grade-${grade}">${label}</span></div>
+      <div class="calc-result-detail">${detail}</div>`;
+  }
+  renderBpdGrade();
+
+  let bpdSex = 'male', bpdRiskSupport = 'niv';
+  document.querySelectorAll('#bpdSex .opt-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#bpdSex .opt-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active'); bpdSex = chip.dataset.value; renderBpdRisk();
+    });
+  });
+  document.querySelectorAll('#bpdRiskSupport .opt-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#bpdRiskSupport .opt-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active'); bpdRiskSupport = chip.dataset.value; renderBpdRisk();
+    });
+  });
+  function renderBpdRisk() {
+    const gaWeeks = parseInt(document.getElementById('gaWeeks').value) || 28;
+    const gaDays  = parseInt(document.getElementById('gaDays').value) || 0;
+    const weight  = parseInt(document.getElementById('weight').value) || 1100;
+    const gaTotal = gaWeeks + gaDays/7;
+    let score = 0;
+    if (gaTotal < 24) score += 5; else if (gaTotal < 26) score += 4;
+    else if (gaTotal < 28) score += 3; else if (gaTotal < 30) score += 2;
+    else if (gaTotal < 32) score += 1;
+    if (weight < 600) score += 3; else if (weight < 800) score += 2; else if (weight < 1000) score += 1;
+    if (bpdSex === 'male') score += 1;
+    if (bpdRiskSupport === 'vent') score += 4; else if (bpdRiskSupport === 'niv') score += 2;
+    else if (bpdRiskSupport === 'nc') score += 1;
+    let cat, col, det;
+    if (score >= 9) { cat='Very high'; col='grade-3'; det='Likely Grade 2+ BPD/death. Consider proactive therapy.'; }
+    else if (score >= 6) { cat='High'; col='grade-2'; det='Substantial BPD risk. Optimize lung-protective care; weigh steroids if vent-dependent.'; }
+    else if (score >= 3) { cat='Moderate'; col='grade-1'; det='Moderate BPD risk. Standard preventive care.'; }
+    else { cat='Low'; col='grade-0'; det='Lower BPD risk based on inputs.'; }
+    const el = document.getElementById('bpdRiskResult');
+    if (el) el.innerHTML = `
+      <div class="calc-result-label">Risk (heuristic)</div>
+      <div class="calc-result-value"><span class="grade-badge ${col}">${cat}</span></div>
+      <div class="calc-result-detail">${det}<br><br><span style="font-size:11px;color:var(--text-dim)">For published probability use the NICHD calculator (neonatal.rti.org).</span></div>`;
+  }
+  renderBpdRisk();
+
+  ['gvW1','gvD1','gvW2','gvD2'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderGrowth);
+  });
+  function renderGrowth() {
+    const w1 = parseFloat(document.getElementById('gvW1').value) || 0;
+    const d1 = parseFloat(document.getElementById('gvD1').value) || 0;
+    const w2 = parseFloat(document.getElementById('gvW2').value) || 0;
+    const d2 = parseFloat(document.getElementById('gvD2').value) || 0;
+    const days = d2 - d1;
+    if (w1 <= 0 || w2 <= 0 || days <= 0) {
+      document.getElementById('growthResult').innerHTML = `<div class="calc-result-label">Growth velocity</div><div class="calc-result-value" style="color:var(--text-dim)">—</div><div class="calc-result-detail">Enter valid weights & days.</div>`;
+      return;
+    }
+    const gv = (1000 * Math.log(w2 / w1)) / days;
+    const gain = w2 - w1; const simple = gain / days;
+    let ass, col;
+    if (gv >= 15 && gv <= 20) { ass='On target'; col='grade-0'; }
+    else if (gv >= 10 && gv < 15) { ass='Below target'; col='grade-1'; }
+    else if (gv > 20 && gv <= 25) { ass='Above target'; col='grade-1'; }
+    else if (gv < 10) { ass='Poor growth'; col='grade-3'; }
+    else { ass='Excessive'; col='grade-2'; }
+    document.getElementById('growthResult').innerHTML = `
+      <div class="calc-result-label">Growth velocity (Patel)</div>
+      <div class="calc-result-value">${gv.toFixed(1)} <span style="font-size:14px;color:var(--text-muted)">g/kg/d</span>
+        <span class="grade-badge ${col}" style="float:right;margin-top:4px">${ass}</span></div>
+      <div class="calc-result-detail">Total: <code class="dose">${gain.toFixed(0)} g</code> / <code class="dose">${days} d</code> (linear ${simple.toFixed(1)} g/d). Target 15-20 g/kg/d.</div>`;
+  }
+  renderGrowth();
+
+  ['trpUP','trpUCr','trpSP','trpSCr'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderTRP);
+  });
+  function renderTRP() {
+    const up = parseFloat(document.getElementById('trpUP').value) || 0;
+    const ucr = parseFloat(document.getElementById('trpUCr').value) || 0;
+    const sp = parseFloat(document.getElementById('trpSP').value) || 0;
+    const scr = parseFloat(document.getElementById('trpSCr').value) || 0;
+    if (up <= 0 || ucr <= 0 || sp <= 0 || scr <= 0) {
+      document.getElementById('trpResult').innerHTML = `<div class="calc-result-label">TRP</div><div class="calc-result-value" style="color:var(--text-dim)">—</div><div class="calc-result-detail">Enter all values.</div>`;
+      return;
+    }
+    const trp = (1 - ((up/ucr) * (scr/sp))) * 100;
+    let ass, col, det;
+    if (trp < 78) { ass='Low'; col='grade-2'; det='Suggests phos wasting / hyperparathyroid response. Often paired with high PTH.'; }
+    else if (trp <= 94) { ass='Normal'; col='grade-0'; det='Tubular reabsorption normal.'; }
+    else { ass='High'; col='grade-1'; det='Suggests phos deficiency (kidney conserving phos). Consider phosphate supplementation.'; }
+    document.getElementById('trpResult').innerHTML = `
+      <div class="calc-result-label">TRP</div>
+      <div class="calc-result-value">${trp.toFixed(1)}<span style="font-size:14px;color:var(--text-muted)">%</span>
+        <span class="grade-badge ${col}" style="float:right;margin-top:4px">${ass}</span></div>
+      <div class="calc-result-detail">${det}</div>`;
+  }
+  renderTRP();
+
+  function highlightTxRow() {
+    const rows = document.querySelectorAll('#txTable tbody tr');
+    rows.forEach(r => r.classList.remove('highlight'));
+    let key = 'ra';
+    if (ctx.respSupport === 'invasive') key = 'invasive';
+    else if (ctx.respSupport === 'noninvasive') key = 'niv';
+    const row = document.querySelector(`#txTable tbody tr[data-support="${key}"]`);
+    if (row) row.classList.add('highlight');
+  }
+
+  renderTasks();
+</script>
+</body>
+</html>
